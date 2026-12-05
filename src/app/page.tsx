@@ -1,69 +1,102 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { ArrowRight, Building2 } from "lucide-react";
+import { Studio } from "@/types";
+import { HeroSlider } from "@/components/home/hero-slider";
+import { CategorySection } from "@/components/home/category-section";
+import { ExtraHomeSections } from "@/components/home/extra-sections";
+import { StudioCard } from "@/components/studios/studio-card";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+
+export default function HomePage() {
+  const [featuredStudios, setFeaturedStudios] = useState<Studio[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchFeatured() {
+      try {
+        const res = await fetch(`${API_URL}/api/studios?limit=6`);
+        if (res.ok) {
+          const data = await res.json();
+          setFeaturedStudios(data);
+        }
+      } catch (error) {
+        console.error("Error loading featured studios:", error);
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchFeatured();
+  }, []);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div>
+      {/* 1. Hero Banner Slider */}
+      <HeroSlider />
+
+      {/* 2. Browse by Studio Categories */}
+      <CategorySection />
+
+      {/* 3. Featured Studios Section (Dynamic .limit(6)) */}
+      <section className="container mx-auto px-4 py-12">
+        <div className="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <p className="text-sm font-semibold uppercase tracking-wider text-primary">
+              Top Rated &amp; Newly Listed
+            </p>
+            <h2 className="mt-1 text-3xl font-bold tracking-tight">
+              Featured Production Studios
+            </h2>
+          </div>
+          <Button variant="outline" asChild>
+            <Link href="/studios">
+              View All Studios
+              <ArrowRight className="ml-2 h-4 w-4" />
+            </Link>
+          </Button>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+
+        {loading ? (
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="space-y-3 rounded-xl border p-4">
+                <Skeleton className="aspect-[16/10] w-full rounded-lg" />
+                <Skeleton className="h-5 w-3/4" />
+                <Skeleton className="h-4 w-1/2" />
+                <Skeleton className="h-9 w-full" />
+              </div>
+            ))}
+          </div>
+        ) : featuredStudios.length === 0 ? (
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed py-16 text-center px-4">
+            <Building2 className="h-12 w-12 text-muted-foreground/60" />
+            <h3 className="mt-4 text-lg font-semibold">
+              No studios listed yet
+            </h3>
+            <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+              Be the first host to list a photography loft, sound stage, or
+              podcast room on StudioSpace.
+            </p>
+            <Button asChild className="mt-6">
+              <Link href="/add-studio">List Your Studio</Link>
+            </Button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {featuredStudios.map((studio) => (
+              <StudioCard key={studio._id} studio={studio} />
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* 4. Extra Home Sections (How Booking Works + Host Guarantee) */}
+      <ExtraHomeSections />
     </div>
   );
 }
