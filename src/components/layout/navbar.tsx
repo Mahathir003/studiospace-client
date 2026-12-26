@@ -10,7 +10,6 @@ import {
   X,
   LayoutDashboard,
   PlusCircle,
-  Building2,
   CalendarCheck,
   LogOut,
   User as UserIcon,
@@ -47,16 +46,20 @@ export function Navbar() {
 
   useEffect(() => {
     if (session?.user?.email) {
-      syncJwtCookie(session.user.email, session.user.name || undefined);
+      syncJwtCookie();
     }
-  }, [session?.user?.email, session?.user?.name]);
+  }, [session?.user?.email]);
 
   const handleLogout = async () => {
-    await signOut();
-    await clearJwtCookie();
-    toast.success("Logged out successfully");
-    router.push("/");
-    router.refresh();
+    try {
+      await signOut();
+      await clearJwtCookie();
+      toast.success("Logged out successfully");
+      router.push("/");
+      router.refresh();
+    } catch {
+      toast.error("Could not log out cleanly. Please try again.");
+    }
   };
 
   return (
@@ -137,19 +140,13 @@ export function Navbar() {
                 <DropdownMenuItem asChild>
                   <Link href="/my-listings" className="cursor-pointer">
                     <LayoutDashboard className="mr-2 h-4 w-4" />
-                    Dashboard
+                    Host Dashboard
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
                   <Link href="/add-studio" className="cursor-pointer">
                     <PlusCircle className="mr-2 h-4 w-4" />
                     Add New Studio
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/my-listings" className="cursor-pointer">
-                    <Building2 className="mr-2 h-4 w-4" />
-                    My Studio Listings
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
@@ -231,7 +228,7 @@ export function Navbar() {
                   onClick={() => setMobileMenuOpen(false)}
                   className="rounded-md px-3 py-2 text-sm hover:bg-accent"
                 >
-                  My Studio Listings
+                  Host Dashboard
                 </Link>
                 <Link
                   href="/my-bookings"

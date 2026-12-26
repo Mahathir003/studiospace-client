@@ -89,7 +89,7 @@ export function HeroSlider() {
                       asChild
                       className="border-white/40 bg-white/10 text-white hover:bg-white/20 hover:text-white backdrop-blur-sm"
                     >
-                      <Link href="/studios">Host Your Space</Link>
+                      <Link href="/add-studio">Host Your Space</Link>
                     </Button>
                   </div>
                 </div>

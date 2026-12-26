@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
-import { ArrowRight, Building2 } from "lucide-react";
+import { ArrowRight, Building2, AlertCircle, RotateCcw } from "lucide-react";
 import { Studio } from "@/types";
 import { HeroSlider } from "@/components/home/hero-slider";
 import { CategorySection } from "@/components/home/category-section";
@@ -11,28 +11,50 @@ import { StudioCard } from "@/components/studios/studio-card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
-
 export default function HomePage() {
   const [featuredStudios, setFeaturedStudios] = useState<Studio[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  const handleRetry = useCallback(() => {
+    setLoading(true);
+    setError(null);
+    setReloadKey((key) => key + 1);
+  }, []);
 
   useEffect(() => {
-    async function fetchFeatured() {
+    let active = true;
+    async function loadFeatured() {
       try {
-        const res = await fetch(`${API_URL}/api/studios?limit=6`);
-        if (res.ok) {
-          const data = await res.json();
-          setFeaturedStudios(data);
+        const res = await fetch("/api/studios?limit=6");
+        if (!res.ok) {
+          throw new Error("Unable to load featured studios right now.");
         }
-      } catch (error) {
-        console.error("Error loading featured studios:", error);
+        const data = await res.json();
+        if (active) {
+          setFeaturedStudios(Array.isArray(data) ? data : []);
+          setError(null);
+        }
+      } catch (err) {
+        if (active) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Unable to load featured studios right now.",
+          );
+        }
       } finally {
-        setLoading(false);
+        if (active) {
+          setLoading(false);
+        }
       }
     }
-    fetchFeatured();
-  }, []);
+    loadFeatured();
+    return () => {
+      active = false;
+    };
+  }, [reloadKey]);
 
   return (
     <div>
@@ -71,6 +93,20 @@ export default function HomePage() {
                 <Skeleton className="h-9 w-full" />
               </div>
             ))}
+          </div>
+        ) : error ? (
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-destructive/30 bg-destructive/5 py-14 text-center px-4">
+            <AlertCircle className="h-10 w-10 text-destructive" />
+            <h3 className="mt-3 text-lg font-semibold">
+              Failed to load studios
+            </h3>
+            <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+              {error}
+            </p>
+            <Button onClick={handleRetry} variant="outline" className="mt-5">
+              <RotateCcw className="mr-2 h-4 w-4" />
+              Try Again
+            </Button>
           </div>
         ) : featuredStudios.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed py-16 text-center px-4">

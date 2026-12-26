@@ -1,79 +1,97 @@
 "use client";
 
-import { useEffect, useState, Suspense } from "react";
+import { useEffect, useState, Suspense, useCallback } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { Search, SlidersHorizontal, Building2, RotateCcw } from "lucide-react";
+import {
+  Search,
+  SlidersHorizontal,
+  Building2,
+  RotateCcw,
+  AlertCircle,
+} from "lucide-react";
 import { Studio } from "@/types";
+import { STUDIO_CATEGORIES } from "@/lib/constants";
 import { StudioCard } from "@/components/studios/studio-card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
-
-const CATEGORIES = [
-  "All",
-  "Photo Studios",
-  "Sound Stages",
-  "Podcast Rooms",
-  "Music Suites",
-  "Art Workshops",
-];
+const CATEGORIES = ["All", ...STUDIO_CATEGORIES];
 
 function ExploreStudiosContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
-  const initialCategory = searchParams.get("category") || "All";
-  const [selectedCategory, setSelectedCategory] = useState(initialCategory);
+  const rawCategory = searchParams.get("category");
+  const selectedCategory =
+    rawCategory && CATEGORIES.includes(rawCategory as (typeof CATEGORIES)[number])
+      ? rawCategory
+      : "All";
+
   const [searchTerm, setSearchTerm] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [studios, setStudios] = useState<Studio[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    const paramCat = searchParams.get("category");
-    if (paramCat && CATEGORIES.includes(paramCat)) {
-      setSelectedCategory(paramCat);
-    }
-  }, [searchParams]);
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchTerm.trim());
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
+
+  const handleRetry = useCallback(() => {
+    setLoading(true);
+    setError(null);
+    setReloadKey((key) => key + 1);
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
 
-    async function fetchStudios() {
-      setLoading(true);
+    async function loadStudios() {
       try {
         const params = new URLSearchParams();
         if (selectedCategory !== "All") {
           params.set("category", selectedCategory);
         }
-        if (searchTerm.trim()) {
-          params.set("search", searchTerm.trim());
+        if (debouncedSearch) {
+          params.set("search", debouncedSearch);
         }
 
-        const res = await fetch(`${API_URL}/api/studios?${params.toString()}`, {
+        const res = await fetch(`/api/studios?${params.toString()}`, {
           signal: controller.signal,
         });
 
-        if (res.ok) {
-          const data = await res.json();
-          setStudios(data);
+        if (!res.ok) {
+          throw new Error("Could not load studios. Please try again.");
         }
-      } catch (error: unknown) {
-        if ((error as Error).name !== "AbortError") {
-          console.error("Failed to fetch studios:", error);
+
+        const data = await res.json();
+        setStudios(Array.isArray(data) ? data : []);
+        setError(null);
+      } catch (err: unknown) {
+        if ((err as Error).name !== "AbortError") {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Could not load studios. Please try again.",
+          );
         }
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       }
     }
 
-    fetchStudios();
+    loadStudios();
     return () => controller.abort();
-  }, [selectedCategory, searchTerm]);
+  }, [selectedCategory, debouncedSearch, reloadKey]);
 
   const handleCategoryChange = (category: string) => {
-    setSelectedCategory(category);
     if (category === "All") {
       router.push("/studios");
     } else {
@@ -82,8 +100,8 @@ function ExploreStudiosContent() {
   };
 
   const resetFilters = () => {
-    setSelectedCategory("All");
     setSearchTerm("");
+    setDebouncedSearch("");
     router.push("/studios");
   };
 
@@ -141,6 +159,16 @@ function ExploreStudiosContent() {
               <Skeleton className="h-9 w-full" />
             </div>
           ))}
+        </div>
+      ) : error ? (
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-destructive/30 bg-destructive/5 py-16 text-center px-4">
+          <AlertCircle className="h-10 w-10 text-destructive" />
+          <h3 className="mt-3 text-xl font-bold">Something went wrong</h3>
+          <p className="mt-1 max-w-md text-sm text-muted-foreground">{error}</p>
+          <Button onClick={handleRetry} variant="outline" className="mt-6">
+            <RotateCcw className="mr-2 h-4 w-4" />
+            Try Again
+          </Button>
         </div>
       ) : studios.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed py-20 text-center px-4">

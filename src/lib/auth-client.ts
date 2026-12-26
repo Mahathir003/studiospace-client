@@ -12,20 +12,27 @@ export const authClient = createAuthClient({
 
 export const { signIn, signUp, signOut, useSession } = authClient;
 
-// Syncs an HttpOnly JWT cookie on our Express server after Better-Auth login/register
-export async function syncJwtCookie(email: string, name?: string) {
-  await fetch("/api/jwt", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    credentials: "include",
-    body: JSON.stringify({ email, name }),
-  });
+// Syncs an HttpOnly JWT cookie on our Express server using the verified Better-Auth session
+export async function syncJwtCookie(): Promise<boolean> {
+  try {
+    const res = await fetch("/api/jwt", {
+      method: "POST",
+      credentials: "include",
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
 }
 
 // Clears the HttpOnly JWT cookie on logout
-export async function clearJwtCookie() {
-  await fetch("/api/logout", {
-    method: "POST",
-    credentials: "include",
-  });
+export async function clearJwtCookie(): Promise<void> {
+  try {
+    await fetch("/api/logout", {
+      method: "POST",
+      credentials: "include",
+    });
+  } catch {
+    // Best-effort cookie cleanup
+  }
 }

@@ -12,7 +12,7 @@ import {
   Image as ImageIcon,
   Lock,
 } from "lucide-react";
-import { signUp, signIn, signOut } from "@/lib/auth-client";
+import { signUp, signIn, syncJwtCookie } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -67,7 +67,7 @@ export default function RegisterPage() {
         email,
         password,
         name,
-        image: photoUrl || undefined,
+        image: photoUrl.trim() || undefined,
       });
 
       if (error) {
@@ -76,10 +76,15 @@ export default function RegisterPage() {
         return;
       }
 
-      // Sign out immediately so user is directed to Login page per assignment spec
-      await signOut();
-      toast.success("Account created successfully! Please log in.");
-      router.push("/login");
+      const synced = await syncJwtCookie();
+      if (synced) {
+        toast.success("Account created! Welcome to StudioSpace.");
+        router.push("/");
+        router.refresh();
+      } else {
+        toast.success("Account created successfully! Please log in.");
+        router.push("/login");
+      }
     } catch {
       toast.error("Something went wrong during registration.");
       setLoading(false);
@@ -149,7 +154,12 @@ export default function RegisterPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="photoUrl">Photo URL</Label>
+              <Label htmlFor="photoUrl">
+                Photo URL{" "}
+                <span className="text-xs font-normal text-muted-foreground">
+                  (optional)
+                </span>
+              </Label>
               <div className="relative">
                 <ImageIcon className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
@@ -159,7 +169,6 @@ export default function RegisterPage() {
                   className="pl-9"
                   value={photoUrl}
                   onChange={(e) => setPhotoUrl(e.target.value)}
-                  required
                 />
               </div>
             </div>

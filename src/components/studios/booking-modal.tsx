@@ -18,8 +18,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
-
 interface BookingModalProps {
   studio: Studio;
   open: boolean;
@@ -66,27 +64,19 @@ export function BookingModal({
 
     setSubmitting(true);
     try {
-      const res = await fetch(`${API_URL}/api/bookings`, {
+      const res = await fetch("/api/bookings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify({
           studioId: studio._id,
-          studioTitle: studio.title,
-          studioImage: studio.imageUrl,
-          studioLocation: studio.location,
-          hourlyRate: studio.hourlyRate,
-          userName: session.user.name || "Creator",
-          userEmail: session.user.email,
           date,
           startTime,
           endTime,
-          totalHours,
-          totalCost,
         }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         toast.error(data.message || "Failed to reserve studio slot.");
         setSubmitting(false);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import {
@@ -11,9 +11,10 @@ import {
   Loader2,
   CalendarX2,
   Compass,
+  AlertCircle,
+  RotateCcw,
 } from "lucide-react";
 import { Booking } from "@/types";
-import { useSession } from "@/lib/auth-client";
 import { PrivateRoute } from "@/components/auth/private-route";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -27,8 +28,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 function getStatusBadgeVariant(status: Booking["status"]) {
   switch (status) {
@@ -44,39 +43,59 @@ function getStatusBadgeVariant(status: Booking["status"]) {
 }
 
 function MyBookingsContent() {
-  const { data: session } = useSession();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [cancelTarget, setCancelTarget] = useState<Booking | null>(null);
   const [cancelling, setCancelling] = useState(false);
 
+  const handleRetry = useCallback(() => {
+    setLoading(true);
+    setError(null);
+    setReloadKey((key) => key + 1);
+  }, []);
+
   useEffect(() => {
-    async function fetchBookings() {
-      if (!session?.user?.email) return;
+    let active = true;
+    async function loadBookings() {
       try {
-        const res = await fetch(
-          `${API_URL}/api/bookings?email=${encodeURIComponent(session.user.email)}`,
-          { credentials: "include" },
-        );
-        if (res.ok) {
-          const data = await res.json();
-          setBookings(data);
+        const res = await fetch("/api/bookings", { credentials: "include" });
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data.message || "Failed to load your bookings.");
         }
-      } catch (error) {
-        console.error("Failed to load bookings:", error);
+        const data = await res.json();
+        if (active) {
+          setBookings(Array.isArray(data) ? data : []);
+          setError(null);
+        }
+      } catch (err) {
+        if (active) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Failed to load your bookings.",
+          );
+        }
       } finally {
-        setLoading(false);
+        if (active) {
+          setLoading(false);
+        }
       }
     }
-    fetchBookings();
-  }, [session?.user?.email]);
+    loadBookings();
+    return () => {
+      active = false;
+    };
+  }, [reloadKey]);
 
   const handleConfirmCancel = async () => {
     if (!cancelTarget) return;
     setCancelling(true);
 
     try {
-      const res = await fetch(`${API_URL}/api/bookings/${cancelTarget._id}`, {
+      const res = await fetch(`/api/bookings/${cancelTarget._id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -84,7 +103,7 @@ function MyBookingsContent() {
       });
 
       if (!res.ok) {
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
         toast.error(data.message || "Failed to cancel booking.");
         setCancelling(false);
         return;
@@ -133,6 +152,16 @@ function MyBookingsContent() {
           {Array.from({ length: 4 }).map((_, i) => (
             <Skeleton key={i} className="h-44 w-full rounded-xl" />
           ))}
+        </div>
+      ) : error ? (
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-destructive/30 bg-destructive/5 py-16 text-center px-4">
+          <AlertCircle className="h-10 w-10 text-destructive" />
+          <h3 className="mt-3 text-xl font-bold">Could not load bookings</h3>
+          <p className="mt-1 max-w-md text-sm text-muted-foreground">{error}</p>
+          <Button onClick={handleRetry} variant="outline" className="mt-6">
+            <RotateCcw className="mr-2 h-4 w-4" />
+            Try Again
+          </Button>
         </div>
       ) : bookings.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed py-20 text-center px-4">

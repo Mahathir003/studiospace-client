@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Upload, Loader2, PlusCircle } from "lucide-react";
 import { useSession } from "@/lib/auth-client";
 import { uploadImageToImgbb } from "@/lib/imgbb";
+import { STUDIO_CATEGORIES, AMENITY_OPTIONS } from "@/lib/constants";
 import { PrivateRoute } from "@/components/auth/private-route";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,35 +27,12 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
-
-const CATEGORIES = [
-  "Photo Studios",
-  "Sound Stages",
-  "Podcast Rooms",
-  "Music Suites",
-  "Art Workshops",
-];
-
-const AMENITY_OPTIONS = [
-  "Cyclorama Wall",
-  "Soundproof Acoustic Panels",
-  "3-Point LED Lighting Kit",
-  "High-Speed Fiber Wi-Fi",
-  "Green Screen Backdrop",
-  "Shure SM7B Podcast Mics",
-  "Makeup & Wardrobe Dressing Room",
-  "Freight Elevator & Load-In Access",
-  "Climate Control / AC",
-  "Client Lounge & Espresso Bar",
-];
-
 function AddStudioForm() {
   const router = useRouter();
   const { data: session } = useSession();
 
   const [title, setTitle] = useState("");
-  const [category, setCategory] = useState("Photo Studios");
+  const [category, setCategory] = useState<string>("Photo Studios");
   const [hourlyRate, setHourlyRate] = useState("");
   const [securityDeposit, setSecurityDeposit] = useState("");
   const [maxCapacity, setMaxCapacity] = useState("");
@@ -86,7 +64,7 @@ function AddStudioForm() {
       toast.success("Studio cover image uploaded!");
     } catch (error: unknown) {
       toast.error(
-        (error as Error).message || "Failed to upload image to imgbb",
+        (error as Error).message || "Failed to upload image to ImgBB",
       );
     } finally {
       setUploadingImage(false);
@@ -102,7 +80,7 @@ function AddStudioForm() {
 
     setSubmitting(true);
     try {
-      const res = await fetch(`${API_URL}/api/studios`, {
+      const res = await fetch("/api/studios", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -116,9 +94,6 @@ function AddStudioForm() {
           imageUrl,
           amenities,
           overview,
-          ownerName: session?.user?.name || "Studio Host",
-          ownerEmail: session?.user?.email,
-          ownerPhoto: session?.user?.image || "",
         }),
       });
 
@@ -162,6 +137,7 @@ function AddStudioForm() {
                   placeholder="e.g., Daylight Cyclorama Loft & Stage"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
+                  minLength={3}
                   required
                 />
               </div>
@@ -173,7 +149,7 @@ function AddStudioForm() {
                     <SelectValue placeholder="Select category" />
                   </SelectTrigger>
                   <SelectContent>
-                    {CATEGORIES.map((cat) => (
+                    {STUDIO_CATEGORIES.map((cat) => (
                       <SelectItem key={cat} value={cat}>
                         {cat}
                       </SelectItem>
@@ -217,6 +193,7 @@ function AddStudioForm() {
                   id="maxCapacity"
                   type="number"
                   min="1"
+                  step="1"
                   placeholder="12"
                   value={maxCapacity}
                   onChange={(e) => setMaxCapacity(e.target.value)}
@@ -237,9 +214,9 @@ function AddStudioForm() {
               />
             </div>
 
-            {/* Image Upload (imgbb) + URL */}
+            {/* Image Upload (ImgBB) + URL */}
             <div className="space-y-3">
-              <Label>Studio Cover Image (Upload via imgbb or paste URL)</Label>
+              <Label>Studio Cover Image (Upload via ImgBB or paste URL)</Label>
               <div className="flex flex-col gap-3 sm:flex-row">
                 <label className="flex cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-primary/50 bg-primary/5 px-4 py-2 text-sm font-medium text-primary hover:bg-primary/10 transition-colors">
                   {uploadingImage ? (
@@ -322,6 +299,7 @@ function AddStudioForm() {
                 placeholder="Describe ceiling height, natural light windows, power amps, acoustic treatment, and load-in instructions..."
                 value={overview}
                 onChange={(e) => setOverview(e.target.value)}
+                minLength={10}
                 required
               />
             </div>

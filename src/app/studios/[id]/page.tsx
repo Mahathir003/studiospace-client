@@ -12,6 +12,8 @@ import {
   CheckCircle2,
   ArrowLeft,
   CalendarPlus,
+  Pencil,
+  MessageSquare,
   User as UserIcon,
 } from "lucide-react";
 import { Studio } from "@/types";
@@ -22,8 +24,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
-
 export default function StudioDetailsPage() {
   const params = useParams();
   const router = useRouter();
@@ -31,20 +31,34 @@ export default function StudioDetailsPage() {
 
   const [studio, setStudio] = useState<Studio | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [activeImage, setActiveImage] = useState("");
   const [bookingOpen, setBookingOpen] = useState(false);
 
   useEffect(() => {
     async function fetchStudio() {
+      setLoading(true);
+      setError(null);
       try {
-        const res = await fetch(`${API_URL}/api/studios/${params.id}`);
-        if (res.ok) {
-          const data: Studio = await res.json();
-          setStudio(data);
-          setActiveImage(data.imageUrl);
+        const res = await fetch(`/api/studios/${params.id}`, {
+          credentials: "include",
+        });
+        if (res.status === 404 || res.status === 400) {
+          setStudio(null);
+          return;
         }
-      } catch (error) {
-        console.error("Failed to fetch studio details:", error);
+        if (!res.ok) {
+          throw new Error("Failed to load studio details.");
+        }
+        const data: Studio = await res.json();
+        setStudio(data);
+        setActiveImage(data.imageUrl);
+      } catch (err) {
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Failed to load studio details.",
+        );
       } finally {
         setLoading(false);
       }
@@ -79,6 +93,18 @@ export default function StudioDetailsPage() {
     );
   }
 
+  if (error) {
+    return (
+      <div className="container mx-auto flex min-h-[60vh] flex-col items-center justify-center px-4 text-center">
+        <h2 className="text-2xl font-bold">Could not load studio</h2>
+        <p className="mt-2 text-muted-foreground">{error}</p>
+        <Button asChild className="mt-6">
+          <Link href="/studios">Back to Explore Studios</Link>
+        </Button>
+      </div>
+    );
+  }
+
   if (!studio) {
     return (
       <div className="container mx-auto flex min-h-[60vh] flex-col items-center justify-center px-4 text-center">
@@ -98,25 +124,14 @@ export default function StudioDetailsPage() {
       ? [studio.imageUrl, ...studio.gallery]
       : [studio.imageUrl];
 
-  const displayReviews =
-    studio.reviews && studio.reviews.length > 0
-      ? studio.reviews
-      : [
-          {
-            userName: "Maya Lin — Director of Photography",
-            rating: 5,
-            comment:
-              "Clean power distribution, zero ambient noise, and super responsive host. Our crew wrapped ahead of schedule.",
-            date: "2026-10-14",
-          },
-          {
-            userName: "Jordan Vance — Podcast Producer",
-            rating: 4.8,
-            comment:
-              "Acoustic treatment is top-notch. Easy load-in access and accurate listing photos.",
-            date: "2026-11-02",
-          },
-        ];
+  const isOwner = Boolean(
+    studio.isOwner ||
+      (session?.user?.email &&
+        studio.ownerEmail &&
+        session.user.email === studio.ownerEmail),
+  );
+
+  const reviews = studio.reviews || [];
 
   return (
     <div className="container mx-auto px-4 py-10 space-y-8">
@@ -172,10 +187,12 @@ export default function StudioDetailsPage() {
               <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
                 {studio.title}
               </h1>
-              <div className="flex items-center gap-1 rounded-md bg-amber-500/10 px-2.5 py-1 text-sm font-semibold text-amber-600 dark:text-amber-400">
-                <Star className="h-4 w-4 fill-current" />
-                <span>{Number(studio.rating || 4.9).toFixed(1)}</span>
-              </div>
+              {studio.rating > 0 && (
+                <div className="flex items-center gap-1 rounded-md bg-amber-500/10 px-2.5 py-1 text-sm font-semibold text-amber-600 dark:text-amber-400">
+                  <Star className="h-4 w-4 fill-current" />
+                  <span>{Number(studio.rating).toFixed(1)}</span>
+                </div>
+              )}
             </div>
 
             <div className="flex flex-wrap items-center gap-5 text-sm text-muted-foreground">
@@ -216,7 +233,7 @@ export default function StudioDetailsPage() {
 
           {/* Host Details */}
           <Card>
-            <CardContent className="flex items-center justify-between p-6">
+            <CardContent className="flex flex-wrap items-center justify-between gap-4 p-6">
               <div className="flex items-center gap-4">
                 {studio.ownerPhoto ? (
                   <img
@@ -231,42 +248,62 @@ export default function StudioDetailsPage() {
                 )}
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-                    Verified Studio Host
+                    Studio Host
                   </p>
                   <h3 className="text-lg font-bold">{studio.ownerName}</h3>
-                  <p className="text-sm text-muted-foreground">
-                    {studio.ownerEmail}
-                  </p>
+                  {isOwner && studio.ownerEmail && (
+                    <p className="text-sm text-muted-foreground">
+                      {studio.ownerEmail}
+                    </p>
+                  )}
                 </div>
               </div>
-              <Badge variant="secondary">Identity Verified</Badge>
+              <Badge variant="secondary">
+                {isOwner ? "Your Listing" : "Verified Host"}
+              </Badge>
             </CardContent>
           </Card>
 
           {/* Creator Reviews */}
           <div className="space-y-4">
             <h2 className="text-xl font-bold">Creator Reviews</h2>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              {displayReviews.map((review, index) => (
-                <Card key={index} className="bg-muted/20">
-                  <CardContent className="p-5 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <p className="font-semibold text-sm">{review.userName}</p>
-                      <span className="flex items-center gap-1 text-xs font-bold text-amber-500">
-                        <Star className="h-3.5 w-3.5 fill-current" />
-                        {review.rating}
-                      </span>
-                    </div>
-                    <p className="text-sm text-muted-foreground leading-relaxed">
-                      &ldquo;{review.comment}&rdquo;
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {review.date}
-                    </p>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
+            {reviews.length === 0 ? (
+              <Card className="border-dashed bg-muted/20">
+                <CardContent className="flex flex-col items-center justify-center py-10 text-center">
+                  <MessageSquare className="h-8 w-8 text-muted-foreground/60" />
+                  <p className="mt-3 text-sm font-medium">
+                    No creator reviews yet
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Be the first creator to book and produce in this space.
+                  </p>
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                {reviews.map((review, index) => (
+                  <Card key={index} className="bg-muted/20">
+                    <CardContent className="p-5 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <p className="font-semibold text-sm">
+                          {review.userName}
+                        </p>
+                        <span className="flex items-center gap-1 text-xs font-bold text-amber-500">
+                          <Star className="h-3.5 w-3.5 fill-current" />
+                          {review.rating}
+                        </span>
+                      </div>
+                      <p className="text-sm text-muted-foreground leading-relaxed">
+                        &ldquo;{review.comment}&rdquo;
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {review.date}
+                      </p>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 
@@ -305,14 +342,23 @@ export default function StudioDetailsPage() {
                 </div>
               </div>
 
-              <Button
-                size="lg"
-                className="w-full font-semibold"
-                onClick={handleBookClick}
-              >
-                <CalendarPlus className="mr-2 h-4 w-4" />
-                Book Workspace Now
-              </Button>
+              {isOwner ? (
+                <Button size="lg" className="w-full font-semibold" asChild>
+                  <Link href={`/studios/edit/${studio._id}`}>
+                    <Pencil className="mr-2 h-4 w-4" />
+                    Edit Your Listing
+                  </Link>
+                </Button>
+              ) : (
+                <Button
+                  size="lg"
+                  className="w-full font-semibold"
+                  onClick={handleBookClick}
+                >
+                  <CalendarPlus className="mr-2 h-4 w-4" />
+                  Book Workspace Now
+                </Button>
+              )}
 
               <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
                 <Shield className="h-4 w-4 text-primary" />

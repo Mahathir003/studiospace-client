@@ -4,9 +4,10 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
-import { ArrowLeft, Loader2, Save, Upload } from "lucide-react";
+import { ArrowLeft, Loader2, Save, Upload, ShieldAlert } from "lucide-react";
 import { Studio } from "@/types";
 import { uploadImageToImgbb } from "@/lib/imgbb";
+import { STUDIO_CATEGORIES, AMENITY_OPTIONS } from "@/lib/constants";
 import { PrivateRoute } from "@/components/auth/private-route";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,38 +21,22 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
-
-const CATEGORIES = [
-  "Photo Studios",
-  "Sound Stages",
-  "Podcast Rooms",
-  "Music Suites",
-  "Art Workshops",
-];
-
-const AMENITY_OPTIONS = [
-  "Cyclorama Wall",
-  "Soundproof Acoustic Panels",
-  "3-Point LED Lighting Kit",
-  "High-Speed Fiber Wi-Fi",
-  "Green Screen Backdrop",
-  "Shure SM7B Podcast Mics",
-  "Makeup & Wardrobe Dressing Room",
-  "Freight Elevator & Load-In Access",
-  "Climate Control / AC",
-  "Client Lounge & Espresso Bar",
-];
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 
 function EditStudioForm() {
   const params = useParams();
   const router = useRouter();
 
   const [loading, setLoading] = useState(true);
+  const [forbidden, setForbidden] = useState(false);
   const [title, setTitle] = useState("");
-  const [category, setCategory] = useState("Photo Studios");
+  const [category, setCategory] = useState<string>("Photo Studios");
   const [hourlyRate, setHourlyRate] = useState("");
   const [securityDeposit, setSecurityDeposit] = useState("");
   const [maxCapacity, setMaxCapacity] = useState("");
@@ -68,9 +53,15 @@ function EditStudioForm() {
   useEffect(() => {
     async function fetchStudio() {
       try {
-        const res = await fetch(`${API_URL}/api/studios/${params.id}`);
+        const res = await fetch(`/api/studios/${params.id}`, {
+          credentials: "include",
+        });
         if (res.ok) {
           const data: Studio = await res.json();
+          if (data.isOwner === false) {
+            setForbidden(true);
+            return;
+          }
           setTitle(data.title);
           setCategory(data.category);
           setHourlyRate(String(data.hourlyRate));
@@ -81,7 +72,7 @@ function EditStudioForm() {
           setAmenities(data.amenities || []);
           setOverview(data.overview);
           setOwnerName(data.ownerName);
-          setOwnerEmail(data.ownerEmail);
+          setOwnerEmail(data.ownerEmail || "");
         } else {
           toast.error("Studio not found.");
           router.push("/my-listings");
@@ -100,7 +91,7 @@ function EditStudioForm() {
 
   const toggleAmenity = (item: string) => {
     setAmenities((prev) =>
-      prev.includes(item) ? prev.filter((a) => a !== item) : [...prev, item]
+      prev.includes(item) ? prev.filter((a) => a !== item) : [...prev, item],
     );
   };
 
@@ -125,7 +116,7 @@ function EditStudioForm() {
     setSubmitting(true);
 
     try {
-      const res = await fetch(`${API_URL}/api/studios/${params.id}`, {
+      const res = await fetch(`/api/studios/${params.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -166,6 +157,21 @@ function EditStudioForm() {
     );
   }
 
+  if (forbidden) {
+    return (
+      <div className="container mx-auto flex min-h-[60vh] flex-col items-center justify-center px-4 text-center">
+        <ShieldAlert className="h-12 w-12 text-destructive" />
+        <h2 className="mt-4 text-2xl font-bold">Access Denied</h2>
+        <p className="mt-2 max-w-md text-sm text-muted-foreground">
+          You can only edit studio listings that you own.
+        </p>
+        <Button asChild className="mt-6">
+          <Link href="/my-listings">Back to My Listings</Link>
+        </Button>
+      </div>
+    );
+  }
+
   return (
     <div className="container mx-auto max-w-3xl px-4 py-12 space-y-6">
       <Button variant="ghost" size="sm" asChild>
@@ -177,7 +183,9 @@ function EditStudioForm() {
 
       <Card className="border-border/60 shadow-lg">
         <CardHeader>
-          <CardTitle className="text-2xl font-bold">Update Studio Listing</CardTitle>
+          <CardTitle className="text-2xl font-bold">
+            Update Studio Listing
+          </CardTitle>
           <CardDescription>
             Modify rates, equipment checklist, or workspace details.
           </CardDescription>
@@ -192,6 +200,7 @@ function EditStudioForm() {
                   id="edit-title"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
+                  minLength={3}
                   required
                 />
               </div>
@@ -203,7 +212,7 @@ function EditStudioForm() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {CATEGORIES.map((cat) => (
+                    {STUDIO_CATEGORIES.map((cat) => (
                       <SelectItem key={cat} value={cat}>
                         {cat}
                       </SelectItem>
@@ -244,6 +253,7 @@ function EditStudioForm() {
                   id="edit-capacity"
                   type="number"
                   min="1"
+                  step="1"
                   value={maxCapacity}
                   onChange={(e) => setMaxCapacity(e.target.value)}
                   required
@@ -339,17 +349,22 @@ function EditStudioForm() {
                 rows={4}
                 value={overview}
                 onChange={(e) => setOverview(e.target.value)}
+                minLength={10}
                 required
               />
             </div>
 
             <div className="grid grid-cols-1 gap-4 rounded-lg border bg-muted/30 p-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">Host Name (Read-only)</Label>
+                <Label className="text-xs text-muted-foreground">
+                  Host Name (Read-only)
+                </Label>
                 <Input value={ownerName} readOnly disabled />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">Host Email (Read-only)</Label>
+                <Label className="text-xs text-muted-foreground">
+                  Host Email (Read-only)
+                </Label>
                 <Input value={ownerEmail} readOnly disabled />
               </div>
             </div>

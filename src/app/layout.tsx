@@ -17,9 +17,27 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "StudioSpace | Creative Production & Studio Booking Marketplace",
+  title: {
+    default: "StudioSpace | Creative Production & Studio Booking Marketplace",
+    template: "%s | StudioSpace",
+  },
   description:
-    "Discover and book hourly photography lofts, sound stages, podcast rooms, and music suites.",
+    "Discover and book hourly photography lofts, sound stages, podcast rooms, and music suites with conflict-checked scheduling.",
+  keywords: [
+    "studio booking",
+    "photo studio rental",
+    "sound stage",
+    "podcast room",
+    "music suite",
+    "creative marketplace",
+  ],
+  openGraph: {
+    title: "StudioSpace | Creative Production & Studio Booking Marketplace",
+    description:
+      "Discover and book hourly photography lofts, sound stages, podcast rooms, and music suites.",
+    type: "website",
+    siteName: "StudioSpace",
+  },
 };
 
 export default function RootLayout({

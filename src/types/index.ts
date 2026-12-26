@@ -24,8 +24,9 @@ export interface Studio {
   amenities: string[];
   overview: string;
   ownerName: string;
-  ownerEmail: string;
+  ownerEmail?: string;
   ownerPhoto?: string;
+  isOwner?: boolean;
   rating: number;
   reviews?: StudioReview[];
   createdAt?: string;
@@ -37,6 +38,7 @@ export interface Booking {
   studioTitle: string;
   studioImage: string;
   studioLocation: string;
+  ownerEmail?: string;
   hourlyRate: number;
   userName: string;
   userEmail: string;

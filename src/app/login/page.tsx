@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { Aperture, Loader2, Mail, Lock } from "lucide-react";
 import { signIn, syncJwtCookie } from "@/lib/auth-client";
+import { getSafeRedirectPath } from "@/lib/constants";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,7 +22,7 @@ import {
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectTo = searchParams.get("redirect") || "/";
+  const redirectTo = getSafeRedirectPath(searchParams.get("redirect"), "/");
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -33,7 +34,7 @@ function LoginForm() {
     setLoading(true);
 
     try {
-      const { data, error } = await signIn.email({
+      const { error } = await signIn.email({
         email,
         password,
       });
@@ -44,11 +45,15 @@ function LoginForm() {
         return;
       }
 
-      if (data?.user?.email) {
-        await syncJwtCookie(data.user.email, data.user.name || undefined);
+      const synced = await syncJwtCookie();
+      if (!synced) {
+        toast.warning(
+          "Signed in, but could not initialize API token. Please refresh if actions fail.",
+        );
+      } else {
+        toast.success("Welcome back to StudioSpace!");
       }
 
-      toast.success("Welcome back to StudioSpace!");
       router.push(redirectTo);
       router.refresh();
     } catch {
@@ -108,7 +113,9 @@ function LoginForm() {
               <button
                 type="button"
                 onClick={() =>
-                  toast.info("Password reset is disabled for examiner testing.")
+                  toast.info(
+                    "Password reset email delivery is not enabled in this demo yet.",
+                  )
                 }
                 className="text-xs font-medium text-primary hover:underline"
               >

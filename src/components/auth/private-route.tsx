@@ -13,8 +13,8 @@ export function PrivateRoute({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!isPending && !session?.user) {
       router.replace(`/login?redirect=${encodeURIComponent(pathname)}`);
-    } else if (!isPending && session?.user?.email) {
-      syncJwtCookie(session.user.email, session.user.name || undefined);
+    } else if (!isPending && session?.user) {
+      syncJwtCookie();
     }
   }, [isPending, session, router, pathname]);
 

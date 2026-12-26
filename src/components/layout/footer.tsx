@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { Aperture, Globe, Share2, Video } from "lucide-react";
+import { Aperture, Code2, Server } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
@@ -13,7 +13,7 @@ export function Footer() {
   const handleSubscribe = (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) return;
-    toast.success("Subscribed to StudioSpace producer updates!");
+    toast.info("Newsletter signups are not connected in this portfolio demo.");
     setEmail("");
   };
 
@@ -38,31 +38,26 @@ export function Footer() {
             </p>
             <div className="flex items-center gap-3 pt-1">
               <a
-                href="https://instagram.com"
+                href="https://github.com/Mahathir003/studiospace-client"
                 target="_blank"
                 rel="noreferrer"
-                aria-label="Instagram"
-                className="rounded-md border p-2 text-muted-foreground transition-colors hover:border-primary hover:text-primary"
+                aria-label="Client Repository"
+                title="Client GitHub Repository"
+                className="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs text-muted-foreground transition-colors hover:border-primary hover:text-primary"
               >
-                <Share2 className="h-4 w-4" />
+                <Code2 className="h-3.5 w-3.5" />
+                Client
               </a>
               <a
-                href="https://youtube.com"
+                href="https://github.com/Mahathir003/studiospace-server"
                 target="_blank"
                 rel="noreferrer"
-                aria-label="YouTube"
-                className="rounded-md border p-2 text-muted-foreground transition-colors hover:border-primary hover:text-primary"
+                aria-label="Server Repository"
+                title="Server GitHub Repository"
+                className="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs text-muted-foreground transition-colors hover:border-primary hover:text-primary"
               >
-                <Video className="h-4 w-4" />
-              </a>
-              <a
-                href="https://linkedin.com"
-                target="_blank"
-                rel="noreferrer"
-                aria-label="LinkedIn"
-                className="rounded-md border p-2 text-muted-foreground transition-colors hover:border-primary hover:text-primary"
-              >
-                <Globe className="h-4 w-4" />
+                <Server className="h-3.5 w-3.5" />
+                API
               </a>
             </div>
           </div>
@@ -119,7 +114,7 @@ export function Footer() {
           {/* Hosting & Account */}
           <div className="space-y-3">
             <h4 className="text-sm font-semibold uppercase tracking-wider">
-              Creators & Hosts
+              Creators &amp; Hosts
             </h4>
             <ul className="space-y-2 text-sm text-muted-foreground">
               <li>
@@ -168,16 +163,16 @@ export function Footer() {
         </div>
 
         <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t pt-6 text-xs text-muted-foreground sm:flex-row">
-          <p>© 2026 StudioSpace Inc. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} StudioSpace. All rights reserved.</p>
           <div className="flex gap-6">
-            <Link href="/studios" className="hover:text-primary">
+            <Link href="/#about-us" className="hover:text-primary">
               Host Protection
             </Link>
-            <Link href="/studios" className="hover:text-primary">
+            <Link href="/#how-it-works" className="hover:text-primary">
               Cancellation Policy
             </Link>
-            <Link href="/studios" className="hover:text-primary">
-              Terms & Privacy
+            <Link href="/terms" className="hover:text-primary">
+              Terms &amp; Privacy
             </Link>
           </div>
         </div>
