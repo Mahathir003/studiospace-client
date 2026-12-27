@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, Suspense } from "react";
+import { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
@@ -23,6 +23,16 @@ function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectTo = getSafeRedirectPath(searchParams.get("redirect"), "/");
+  const authError = searchParams.get("error");
+
+  useEffect(() => {
+    if (!authError) return;
+    const message =
+      authError === "state_mismatch"
+        ? "Google sign-in session expired or mismatched. Please try again."
+        : "Authentication failed. Please try signing in again.";
+    toast.error(message, { id: `auth-error-${authError}` });
+  }, [authError]);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
