@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, startTransition } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { Aperture, Code2, Server } from "lucide-react";
@@ -9,6 +9,13 @@ import { Button } from "@/components/ui/button";
 
 export function Footer() {
   const [email, setEmail] = useState("");
+  const [currentYear, setCurrentYear] = useState(2026);
+
+  useEffect(() => {
+    startTransition(() => {
+      setCurrentYear(new Date().getFullYear());
+    });
+  }, []);
 
   const handleSubscribe = (e: React.FormEvent) => {
     e.preventDefault();
@@ -163,7 +170,7 @@ export function Footer() {
         </div>
 
         <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t pt-6 text-xs text-muted-foreground sm:flex-row">
-          <p>© {new Date().getFullYear()} StudioSpace. All rights reserved.</p>
+          <p>© {currentYear} StudioSpace. All rights reserved.</p>
           <div className="flex gap-6">
             <Link href="/#about-us" className="hover:text-primary">
               Host Protection

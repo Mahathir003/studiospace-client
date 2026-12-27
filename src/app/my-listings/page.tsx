@@ -94,6 +94,9 @@ function MyListingsContent() {
           if (active) {
             setRequests(Array.isArray(bookingsData) ? bookingsData : []);
           }
+        } else if (active) {
+          const data = await bookingsRes.json().catch(() => ({}));
+          toast.error(data.message || "Could not load booking requests.");
         }
       } catch (err) {
         if (active) {

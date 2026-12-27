@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, Suspense } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -24,7 +24,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export default function StudioDetailsPage() {
+function StudioDetailsContent() {
   const params = useParams();
   const router = useRouter();
   const { data: session } = useSession();
@@ -376,5 +376,27 @@ export default function StudioDetailsPage() {
         onOpenChange={setBookingOpen}
       />
     </div>
+  );
+}
+
+export default function StudioDetailsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="container mx-auto px-4 py-12 space-y-6">
+          <Skeleton className="h-8 w-40" />
+          <Skeleton className="aspect-[16/7] w-full rounded-2xl" />
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+            <div className="lg:col-span-2 space-y-4">
+              <Skeleton className="h-10 w-2/3" />
+              <Skeleton className="h-32 w-full" />
+            </div>
+            <Skeleton className="h-72 w-full rounded-xl" />
+          </div>
+        </div>
+      }
+    >
+      <StudioDetailsContent />
+    </Suspense>
   );
 }

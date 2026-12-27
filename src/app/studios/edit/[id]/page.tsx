@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, Suspense } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -397,7 +397,16 @@ function EditStudioForm() {
 export default function EditStudioPage() {
   return (
     <PrivateRoute>
-      <EditStudioForm />
+      <Suspense
+        fallback={
+          <div className="container mx-auto max-w-3xl px-4 py-12 space-y-6">
+            <Skeleton className="h-10 w-48" />
+            <Skeleton className="h-[500px] w-full rounded-xl" />
+          </div>
+        }
+      >
+        <EditStudioForm />
+      </Suspense>
     </PrivateRoute>
   );
 }

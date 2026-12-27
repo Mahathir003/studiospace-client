@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, startTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Calendar, Clock, Loader2 } from "lucide-react";
@@ -33,9 +33,16 @@ export function BookingModal({
   const { data: session } = useSession();
 
   const [date, setDate] = useState("");
+  const [minDate, setMinDate] = useState("");
   const [startTime, setStartTime] = useState("10:00");
   const [endTime, setEndTime] = useState("13:00");
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    startTransition(() => {
+      setMinDate(new Date().toISOString().split("T")[0]);
+    });
+  }, []);
 
   const calculateHours = () => {
     if (!startTime || !endTime) return 0;
@@ -111,7 +118,7 @@ export function BookingModal({
               <Input
                 id="booking-date"
                 type="date"
-                min={new Date().toISOString().split("T")[0]}
+                min={minDate || undefined}
                 className="pl-9"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
